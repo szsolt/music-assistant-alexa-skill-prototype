@@ -38,9 +38,14 @@ function render() {
 const wave = { item: null, points: null, bars: null };
 function askWave(item) {
   Object.assign(wave, { item: item || '', points: null, bars: null });
-  post('action', { action: 'wave', item: item || '' });
+  waveAgain(item || '', 6);
   if (lyr.on) askLyrics();
   if (sheet.kind === 'browse') post('action', { action: 'now', item: item || '' });
+}
+// MA has a song's graph once it analysed it, which can be after the song starts: ask every 5 s.
+function waveAgain(item, tries) {
+  post('action', { action: 'wave', item });
+  if (tries > 1) setTimeout(() => { if (!wave.bars && wave.item === item) waveAgain(item, tries - 1); }, 5000);
 }
 // MA's loudness points as 200 bars, each the loudest point of its stretch.
 function waveBars(p) {
@@ -103,8 +108,6 @@ function startPlayer() {
     const item = state.nextItem;
     if (advance(state, position())) {
       askWave(item);
-      // MA may not have the next song's stream details yet: ask again for whatever plays then.
-      setTimeout(() => { if (!wave.bars && wave.item === item) askWave(); }, 5000);
       askQueue();
     }
     // MA's queue ends here: stop, or the stream plays on into old music.

@@ -97,3 +97,17 @@ test('with the playlist open, news asks for the queue again and a toast does not
   b.context.events.onmessage({ data: JSON.stringify({ set: { nextTitle: 'Altató' } }) });
   assert.strictEqual(asks(), 1);
 });
+
+test('a new song asks for its loudness graph again until MA has it', () => {
+  const b = browser();
+  vm.runInNewContext(script(), b.context);
+  b.context.events.onmessage({ data: JSON.stringify({ track: { item: '7', trackOffset: 0, trackDuration: 188000 } }) });
+  const waveAsks = () => b.posts.filter(([, body]) => body.action === 'wave').map(([, body]) => body.item);
+  b.posts.length = 0;
+  b.timeouts.filter(t => t.ms === 5000).forEach(t => t.run());
+  assert.deepStrictEqual(waveAsks(), ['7']);
+  b.context.events.onmessage({ data: JSON.stringify({ wave: { item: '7', points: [0.2, 0.5] } }) });
+  b.posts.length = 0;
+  b.timeouts.filter(t => t.ms === 5000).forEach(t => t.run());
+  assert.deepStrictEqual(waveAsks(), []);
+});
