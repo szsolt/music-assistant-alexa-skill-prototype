@@ -18,7 +18,7 @@ STREAM = "http://ma/flow/0.mp3"
 def den(ma, store, monkeypatch):
     """Echos d and k play MA player Den, whose last stream the skill holds."""
     monkeypatch.setenv("ENABLE_APL", "true")
-    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/bell/html/")
+    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/page/html/")
     echos.get("d").pair("Den")
     echos.get("k").pair("Den")
     store.save({"playerId": "Den", "streamUrl": STREAM, "title": "Kicsi, gyere velem", "artist": "Kaláka",
@@ -39,11 +39,11 @@ def _restart():
 
 
 def _report(page_client, page_id, seen=1):
-    return page_client.post(f"/bell/html/{page_id}/state", json={"seen": seen, "at": 5000, "playing": True}).status_code
+    return page_client.post(f"/page/html/{page_id}/state", json={"seen": seen, "at": 5000, "playing": True}).status_code
 
 
 def _events(page_client, page_id):
-    response = page_client.get(f"/bell/html/{page_id}/events", buffered=False)
+    response = page_client.get(f"/page/html/{page_id}/events", buffered=False)
     status = response.status_code
     response.close()
     return status
@@ -65,7 +65,7 @@ def test_an_open_page_survives_a_restart(den, echo, page_client, ma, clock):
     _restart()
     assert echos.by_page(page).device_id == "d"
     assert _report(page_client, page, seen=7) == 204
-    response = page_client.get(f"/bell/html/{page}/events", buffered=False)
+    response = page_client.get(f"/page/html/{page}/events", buffered=False)
     assert response.status_code == 200
     chunks = iter(response.response)
     assert next(chunks) == b"retry: 1000\n\n"
@@ -77,7 +77,7 @@ def test_a_page_kept_from_before_a_restart_loads_with_what_plays_now(den, echo, 
     echo("d", "html").launch()
     page = _page_id("d")
     _restart()
-    response = page_client.get(f"/bell/html/{page}")
+    response = page_client.get(f"/page/html/{page}")
     assert response.status_code == 200
     stream = store.for_player("Den")["streamUrl"]
     assert f'"stream": "{stream}"'.encode() in response.data

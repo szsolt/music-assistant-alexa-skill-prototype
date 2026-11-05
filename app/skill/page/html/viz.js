@@ -28,9 +28,9 @@ async function loadMilkdrop() {
   viz.mode = 'loading';
   try {
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no WebGL2');
-    const butterchurn = (await import('/bell/html/lib/butterchurn.min.js')).default;
+    const butterchurn = (await import('/page/html/lib/butterchurn.min.js')).default;
     await new Promise((ok, fail) => document.head.appendChild(Object.assign(document.createElement('script'),
-      { src: '/bell/html/lib/butterchurnPresets.min.js', onload: ok, onerror: fail })));
+      { src: '/page/html/lib/butterchurnPresets.min.js', onload: ok, onerror: fail })));
     const pack = window.butterchurnPresets;
     viz.presets = (pack.getPresets ? pack : pack.default).getPresets();
     // MA's "low" quality: half size, stretched by CSS.

@@ -129,7 +129,7 @@ def test_a_new_pages_first_update_does_not_set_its_images_again(store):
     _playing(store, "a.jpg")
     builder = _Builder()
     render.start(builder, "d")
-    page_id = builder.directives[0].document["mainTemplate"]["items"][0]["bellPage"]
+    page_id = builder.directives[0].document["mainTemplate"]["items"][0]["pageId"]
     assert ("AlexaBackground", "backgroundImageSource") not in _set(_song("a.jpg"), render.images("d", page_id))
 
 
@@ -151,7 +151,7 @@ def den_page(skill, ma, store, echo, monkeypatch):
     _playing(store, "a.jpg", playerId="Den")
     builder = _Builder()
     render.start(builder, "d1")
-    return echo("d1", "apl"), builder.directives[0].document["mainTemplate"]["items"][0]["bellPage"]
+    return echo("d1", "apl"), builder.directives[0].document["mainTemplate"]["items"][0]["pageId"]
 
 
 def test_a_page_the_skill_doesnt_know_gets_its_background_once(skill, ma, store, echo, monkeypatch):

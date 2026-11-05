@@ -26,7 +26,7 @@ from skill.ma.errors import MAUnavailable  # noqa: E402
 from skill.page.html import channel, routes  # noqa: E402
 from sse import next_chunk  # noqa: E402
 
-URL = "https://skill.example/bell/html/"
+URL = "https://skill.example/page/html/"
 
 
 @pytest.fixture(autouse=True)
@@ -50,7 +50,7 @@ class _Stream:
     """The page's SSE stream, as its browser reads it."""
 
     def __init__(self, page_client, page):
-        self.response = page_client.get(f"/bell/html/{page}/events", buffered=False)
+        self.response = page_client.get(f"/page/html/{page}/events", buffered=False)
         self.chunks = iter(self.response.response)
         assert next(self.chunks) == b"retry: 1000\n\n"
 
@@ -77,7 +77,7 @@ def test_a_new_page_is_the_html_page(store):
 def test_the_page_comes_with_every_part_of_its_script_and_style_inline(store, page_client):
     store.save({"streamUrl": "https://ma.example/flow.mp3", "title": "Kicsi, gyere velem", "artist": "Kaláka"})
     channel.start(ResponseFactory(), "d", start_paused=True)
-    html = page_client.get(f"/bell/html/{channel.page_of('d')}").get_data(as_text=True)
+    html = page_client.get(f"/page/html/{channel.page_of('d')}").get_data(as_text=True)
     folder = Path(routes.__file__).parent
     for part in [*folder.glob("*.js"), *folder.glob("*.css")]:
         assert part.read_text() in html, part.name
@@ -88,7 +88,7 @@ def test_the_page_comes_with_every_part_of_its_script_and_style_inline(store, pa
 def test_the_served_page_runs_in_a_stub_browser(store, page_client, tmp_path):
     store.save({"streamUrl": "https://ma.example/flow.mp3", "title": "Kicsi, gyere velem", "artist": "Kaláka"})
     channel.start(ResponseFactory(), "d", start_paused=True)
-    html = page_client.get(f"/bell/html/{channel.page_of('d')}").get_data(as_text=True)
+    html = page_client.get(f"/page/html/{channel.page_of('d')}").get_data(as_text=True)
     served = tmp_path / "page.js"
     served.write_text(re.search(r"<script>(.*?)</script>", html, re.S).group(1))
     run = subprocess.run(["node", "--test", str(Path(__file__).parent / "js" / "page.test.js")],
@@ -97,23 +97,23 @@ def test_the_served_page_runs_in_a_stub_browser(store, page_client, tmp_path):
 
 
 def test_an_unknown_page_is_not_found(page_client):
-    assert page_client.get("/bell/html/nope").status_code == 404
-    assert page_client.get("/bell/html/nope/events").status_code == 404
-    assert page_client.post("/bell/html/nope/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 404
-    assert page_client.post("/bell/html/nope/action", json={"action": "next"}).status_code == 404
+    assert page_client.get("/page/html/nope").status_code == 404
+    assert page_client.get("/page/html/nope/events").status_code == 404
+    assert page_client.post("/page/html/nope/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 404
+    assert page_client.post("/page/html/nope/action", json={"action": "next"}).status_code == 404
 
 
 def test_a_bad_report_or_button_is_refused(page_client):
     page = _html_page()
-    assert page_client.post(f"/bell/html/{page}/state", json={"seen": 0, "at": 0}).status_code == 400
+    assert page_client.post(f"/page/html/{page}/state", json={"seen": 0, "at": 0}).status_code == 400
     for action in ({"action": "seek"}, {"action": "dance"}, None):
-        assert page_client.post(f"/bell/html/{page}/action", json=action).status_code == 400
+        assert page_client.post(f"/page/html/{page}/action", json=action).status_code == 400
 
 
 def test_a_report_shows_the_page_is_open(page_client):
     page = _html_page()
     assert not handoff.is_live("d")
-    assert page_client.post(f"/bell/html/{page}/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 204
+    assert page_client.post(f"/page/html/{page}/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 204
     assert handoff.is_live("d")
 
 
@@ -122,8 +122,8 @@ def test_a_new_page_replaces_the_old_one(page_client):
     stream = _Stream(page_client, old)
     new = _html_page()
     assert list(stream.chunks) == []
-    assert page_client.post(f"/bell/html/{old}/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 404
-    assert page_client.post(f"/bell/html/{new}/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 204
+    assert page_client.post(f"/page/html/{old}/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 404
+    assert page_client.post(f"/page/html/{new}/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 204
 
 
 def test_replies_to_the_html_page_carry_no_audio_player_directives():
@@ -149,7 +149,7 @@ def test_the_page_buttons_run_the_players_actions(page_client, ma):
     echos.get("d").pair("Den")
     page = _html_page()
     for action in ({"action": "next"}, {"action": "seek", "position": 61_000}, {"action": "jump", "item": "q7"}):
-        assert page_client.post(f"/bell/html/{page}/action", json=action).status_code == 204
+        assert page_client.post(f"/page/html/{page}/action", json=action).status_code == 204
     assert [c for c in ma.calls if c[0] in ("next", "seek", "play_index")] == [
         ("next", "Den"), ("seek", "den", 61), ("play_index", "den", "q7")]
 
@@ -157,7 +157,7 @@ def test_the_page_buttons_run_the_players_actions(page_client, ma):
 def test_a_jump_to_nothing_clears_the_wait(page_client):
     page = _html_page()
     stream = _Stream(page_client, page)
-    assert page_client.post(f"/bell/html/{page}/action", json={"action": "jump", "item": ""}).status_code == 204
+    assert page_client.post(f"/page/html/{page}/action", json={"action": "jump", "item": ""}).status_code == 204
     assert stream.next() == {"media": "play", "ready": True}
 
 
@@ -195,7 +195,7 @@ def _playlist(monkeypatch, page_client):
 
 
 def _act(page_client, page, action):
-    return page_client.post(f"/bell/html/{page}/action", json=action).status_code
+    return page_client.post(f"/page/html/{page}/action", json=action).status_code
 
 
 # (what the page asks, the MA calls it makes, the page's first message back; None: none is checked)

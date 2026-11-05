@@ -25,7 +25,7 @@ pytest.importorskip("ask_sdk_core")
 def den(ma, store, monkeypatch):
     """Echo d plays MA player Den, whose last stream the skill holds."""
     monkeypatch.setenv("ENABLE_APL", "true")
-    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/bell/html/")
+    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/page/html/")
     echos.get("d").pair("Den")
     store.save({"playerId": "Den", "streamUrl": "http://ma/flow/0.mp3", "title": "Kicsi, gyere velem",
                 "artist": "Kaláka", "album": "Az én szívem"})
@@ -64,7 +64,7 @@ class _Events:
 
     def __init__(self, page_client, page_id):
         self.page_id = page_id
-        self.response = page_client.get(f"/bell/html/{page_id}/events", buffered=False)
+        self.response = page_client.get(f"/page/html/{page_id}/events", buffered=False)
         self.messages = queue.Queue()
         self.chunks = iter(self.response.response)
         assert next(self.chunks) == b"retry: 1000\n\n"
@@ -99,7 +99,7 @@ class _Page:
     def tell(self):
         """A second on, the page reports where it is."""
         self.clock.advance(1)
-        assert self.client.post(f"/bell/html/{self.id}/state",
+        assert self.client.post(f"/page/html/{self.id}/state",
                                 json={"seen": self.seen, "at": 5000, "playing": True}).status_code in (200, 204)
 
     def report(self, deaf=False):
@@ -115,7 +115,7 @@ class _Page:
         self.press({"action": "seek", "position": position})
 
     def press(self, action):
-        assert self.client.post(f"/bell/html/{self.id}/action", json=action).status_code == 204
+        assert self.client.post(f"/page/html/{self.id}/action", json=action).status_code == 204
 
 
 def _open(echo, page_client, clock, device_id="d"):
@@ -224,7 +224,7 @@ def _missed(page, ma, clock):
 def test_a_page_that_missed_a_handoff_is_asked_to_reopen_its_sse_stream(den, echo, ma, page_client, clock):
     page = _open(echo, page_client, clock)
     _missed(page, ma, clock)
-    answer = page_client.post(f"/bell/html/{page.id}/state", json={"seen": page.seen, "at": 5000, "playing": True})
+    answer = page_client.post(f"/page/html/{page.id}/state", json={"seen": page.seen, "at": 5000, "playing": True})
     assert answer.get_json() == {"reconnect": True}
     page.seek(50000)
     assert ma.replies[-1]["pageLive"] is False
@@ -397,7 +397,7 @@ def test_a_pause_after_a_new_stream_comes_after_it(den, echo, ma, page_client, c
 
 def test_mas_resume_goes_on_where_the_page_paused(den, echo, ma, page_client, clock, control):
     page = _open(echo, page_client, clock)
-    assert page.client.post(f"/bell/html/{page.id}/action",
+    assert page.client.post(f"/page/html/{page.id}/action",
                             json={"action": "pause", "position": 70000}).status_code == 204
     del ma.calls[:]
     assert control("resume")
@@ -406,7 +406,7 @@ def test_mas_resume_goes_on_where_the_page_paused(den, echo, ma, page_client, cl
 
 def test_a_missed_stream_goes_on_at_mas_place(den, echo, ma, page_client, clock, ma_routes_client):
     page = _open(echo, page_client, clock)
-    assert page.client.post(f"/bell/html/{page.id}/action",
+    assert page.client.post(f"/page/html/{page.id}/action",
                             json={"action": "pause", "position": 70000}).status_code == 204
     assert ma_routes_client.post("/ma/push-url", json={
         "playerId": "Den", "streamUrl": "http://ma/flow/9.mp3", "title": "Kicsi, gyere velem",
@@ -435,7 +435,7 @@ def test_mas_pause_reaches_the_page_and_stays_done(den, echo, ma, page_client, c
 
 def test_after_a_missed_stream_alexa_resume_goes_on_at_mas_place(den, echo, ma, page_client, clock, ma_routes_client):
     page = _open(echo, page_client, clock)
-    assert page.client.post(f"/bell/html/{page.id}/action",
+    assert page.client.post(f"/page/html/{page.id}/action",
                             json={"action": "pause", "position": 70000}).status_code == 204
     assert ma_routes_client.post("/ma/push-url", json={
         "playerId": "Den", "streamUrl": "http://ma/flow/9.mp3", "title": "Kicsi, gyere velem",
@@ -476,7 +476,7 @@ def test_a_mode_change_leaves_the_hearts_alone(den, echo, ma, page_client, clock
 def _apl_open(echo):
     """Echo d opens the APL page, whose first refresh shows it is open."""
     show = echo("d", "apl")
-    page = show.intent("PlayAudio")["directives"][0]["document"]["mainTemplate"]["items"][0]["bellPage"]
+    page = show.intent("PlayAudio")["directives"][0]["document"]["mainTemplate"]["items"][0]["pageId"]
     show.user_event("MetadataRefresh", 1, 0, page)
     return show, page
 

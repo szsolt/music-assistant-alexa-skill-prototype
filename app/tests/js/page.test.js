@@ -36,7 +36,7 @@ function browser() {
     };
   };
   const context = {
-    console, window: { innerWidth: 1280, innerHeight: 800 }, location: { pathname: '/bell/html/p1' },
+    console, window: { innerWidth: 1280, innerHeight: 800 }, location: { pathname: '/page/html/p1' },
     document: {
       getElementById: id => elements[id] || (elements[id] = element()), createElement: element,
       querySelectorAll: () => [element()], addEventListener() {}, activeElement: { id: '', value: '' },
@@ -55,9 +55,9 @@ test('the page starts, sets up its timers and follows a track change in its stre
   const b = browser();
   vm.runInNewContext(script(), b.context);
   assert.deepStrictEqual(b.intervals.map(t => t.ms), [100, 1000, 250]);
-  assert.strictEqual(b.context.events.url, '/bell/html/p1/events');
+  assert.strictEqual(b.context.events.url, '/page/html/p1/events');
   assert.deepStrictEqual(b.posts.map(([url, body]) => [url, body.action]),
-                         [['/bell/html/p1/state', undefined], ['/bell/html/p1/action', 'wave']]);
+                         [['/page/html/p1/state', undefined], ['/page/html/p1/action', 'wave']]);
 
   b.elements.Playlist.onclick();
   b.context.events.onmessage({ data: JSON.stringify({ set: {

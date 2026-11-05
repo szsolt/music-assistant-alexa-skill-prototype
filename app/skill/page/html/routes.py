@@ -20,8 +20,8 @@ def page_html():
                   (PAGE_DIR / 'page.html').read_text())
 
 
-@page_bp.route('/bell/logo.png', methods=['GET'])
-def bell_logo():
+@page_bp.route('/page/logo.png', methods=['GET'])
+def page_logo():
     # Music Assistant's logo in the HTML page's header.
     with open(LOGO_PATH, 'rb') as f:
         resp = Response(f.read(), mimetype='image/png')
@@ -29,13 +29,13 @@ def bell_logo():
     return resp
 
 
-@page_bp.route('/bell/html/lib/<name>', methods=['GET'])
+@page_bp.route('/page/html/lib/<name>', methods=['GET'])
 def html_page_lib(name):
     # MilkDrop for the visualiser, as MA's app runs it.
     return send_from_directory(PAGE_DIR / 'lib', name, mimetype='text/javascript', max_age=86400)
 
 
-@page_bp.route('/bell/html/<page>', methods=['GET'])
+@page_bp.route('/page/html/<page>', methods=['GET'])
 def html_player_page(page):
     # The HTML player page, with its start state inline.
     start = channel.start_state(page)
@@ -47,7 +47,7 @@ def html_player_page(page):
     return resp
 
 
-@page_bp.route('/bell/html/<page>/events', methods=['GET'])
+@page_bp.route('/page/html/<page>/events', methods=['GET'])
 def html_player_events(page):
     if not channel.held(page):
         return Response('Unknown page', 404)
@@ -56,7 +56,7 @@ def html_player_events(page):
     return resp
 
 
-@page_bp.route('/bell/html/<page>/state', methods=['POST'])
+@page_bp.route('/page/html/<page>/state', methods=['POST'])
 def html_player_state(page):
     body = request.get_json(silent=True) or {}
     try:
@@ -69,7 +69,7 @@ def html_player_state(page):
     return jsonify(answer) if answer else Response(status=204)
 
 
-@page_bp.route('/bell/html/<page>/action', methods=['POST'])
+@page_bp.route('/page/html/<page>/action', methods=['POST'])
 def html_player_action(page):
     try:
         done = commands.run(page, request.get_json(silent=True))

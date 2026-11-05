@@ -223,7 +223,7 @@ def test_watchdog_waits_longer_for_an_html_page_and_stops_when_it_plays(ma, cloc
 def html_launch(ma, echo, store, monkeypatch):
     """Echo d, paired with Den, gets the HTML page. MA pushed Den's song before. Yields Echo d."""
     monkeypatch.setenv("ENABLE_APL", "true")
-    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/bell/html/")
+    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/page/html/")
     devices.set_player_for_device("d", "Den")
     store.save({"playerId": "Den", "streamUrl": "http://ma/flow/0.mp3", "title": "Kicsi, gyere velem",
                 "artist": "Kaláka", "album": "Az én szívem"})
@@ -289,7 +289,7 @@ def test_a_page_the_skill_lost_on_a_restart_is_replaced(renew, html_launch, ma, 
 
 
 def test_a_tapped_playlist_song_plays_from_its_start(renew, ma, page_client):
-    assert page_client.post(f"/bell/html/{renew}/action", json={"action": "jump", "item": "q7"}).status_code < 300
+    assert page_client.post(f"/page/html/{renew}/action", json={"action": "jump", "item": "q7"}).status_code < 300
     assert _resumes(ma) == [("play_index", "den", "q7")]
 
 

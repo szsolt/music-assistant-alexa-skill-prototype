@@ -26,10 +26,10 @@ def check():
     if request.path == '/' and request.method == 'POST':
         return None
     # The HTML player page and its logo are loaded by the Show, which has no credentials
-    if request.path.startswith('/bell/') and request.method == 'GET':
+    if request.path.startswith('/page/') and request.method == 'GET':
         return None
     # The HTML player page's events: its page id is its only credential (see skill/page/html/routes.py)
-    if request.path.startswith('/bell/html/') and request.method == 'POST':
+    if request.path.startswith('/page/html/') and request.method == 'POST':
         return None
     if logged_in(request.authorization):
         return None

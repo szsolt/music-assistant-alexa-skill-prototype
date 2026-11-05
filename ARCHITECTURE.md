@@ -25,7 +25,7 @@ flowchart LR
 
     ECHO -- "audio, cover art" --> STREAM
     ECHO -- "HTML page, its reports and updates" --> STREAM
-    STREAM -- "/bell/" --> SKILL
+    STREAM -- "/page/" --> SKILL
     STREAM -- "streams, images" --> MA
 
     MA -- "new stream, pause, resume" --> SKILL
@@ -216,5 +216,5 @@ An Echo without a screen plays through Alexa's AudioPlayer. Amazon checks that s
 
 - An Echo with a screen, and `ENABLE_APL=true`.
 - Each MA player's output codec set to MP3 or WAV. The Echo drops FLAC without a sound.
-- A reverse proxy for the stream host. It sends `/bell/` to the skill and everything else to MA's stream port (8097).
+- A reverse proxy for the stream host. It sends `/page/` to the skill and everything else to MA's stream port (8097).
 - The Echo paired with its MA player. A new Echo pairs itself the first time MA plays on it. The `/devices` page pairs one by hand.

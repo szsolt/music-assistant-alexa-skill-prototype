@@ -35,12 +35,12 @@ def two_players(ma):
 
 
 def _report(page_client, page):
-    assert page_client.post(f"/bell/html/{page}/state", json={"seen": 0, "at": 5000, "playing": True}).status_code == 204
+    assert page_client.post(f"/page/html/{page}/state", json={"seen": 0, "at": 5000, "playing": True}).status_code == 204
 
 
 def _events(page_client, page):
     """The page's SSE stream, as its browser reads it."""
-    response = page_client.get(f"/bell/html/{page}/events", buffered=False)
+    response = page_client.get(f"/page/html/{page}/events", buffered=False)
     chunks = iter(response.response)
     assert next(chunks) == b"retry: 1000\n\n"
     return response, chunks
@@ -67,7 +67,7 @@ def _next_track_in_dens_flow(ma):
 def test_the_next_track_in_a_flow_reaches_only_its_players_html_pages(two_players, ma, page_client, clock,
                                                                     monkeypatch):
     monkeypatch.setenv("ENABLE_APL", "true")
-    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/bell/html/")
+    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/page/html/")
     streams = {}
     try:
         for device_id in ("d", "k"):
@@ -90,7 +90,7 @@ def test_the_next_track_in_a_flow_shows_only_on_its_players_apl_pages(two_player
     for device_id in ("d", "k"):
         builder = _Builder()
         render.start(builder, device_id)
-        pages[device_id] = builder.directives[0].document["mainTemplate"]["items"][0]["bellPage"]
+        pages[device_id] = builder.directives[0].document["mainTemplate"]["items"][0]["pageId"]
     den = _next_track_in_dens_flow(ma)
 
     def title(response):
@@ -103,7 +103,7 @@ def test_the_next_track_in_a_flow_shows_only_on_its_players_apl_pages(two_player
 
 def test_a_stream_of_no_known_player_reaches_the_page_of_an_echo_without_one(two_players, ma, page_client, clock,
                                                                           monkeypatch):
-    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/bell/html/")
+    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/page/html/")
     channel.start(_Builder(), "u", start_paused=True)
     page = channel.page_of("u")
     response, chunks = _events(page_client, page)

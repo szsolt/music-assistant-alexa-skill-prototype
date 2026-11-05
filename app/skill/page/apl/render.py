@@ -73,7 +73,7 @@ def start(builder, device_id=None, start_paused=False):
     page_id = page.page_id if page is not None else secrets.token_hex(8)
     # its first update must not set these again: a new background flashes
     images(device_id, page_id).update(cover=v.cover, background=v.cover)
-    item["bellPage"] = page_id
+    item["pageId"] = page_id
     if page is not None:
         page.stream = payload["streamUrl"]
         try:
@@ -223,7 +223,7 @@ def refresh_commands(delay_ms=1000):
     """APL commands that ask for the next metadata refresh after delay_ms."""
     return [{"type": "Idle", "delay": int(delay_ms)},
             {"type": "SendEvent", "arguments": ["MetadataRefresh", "${refreshTick}", "${videoProgressValue}",
-                                                "${bellPage}"]}]
+                                                "${pageId}"]}]
 
 
 def execute(builder, commands):

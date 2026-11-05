@@ -58,14 +58,14 @@ def show(request, ma, store, echo, page_client, monkeypatch):
     """Echo d shows its open player page (APL or HTML) while MA plays Den's album on it."""
     monkeypatch.setenv("ENABLE_APL", "true")
     if request.param == "html":
-        monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/bell/html/")
+        monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/page/html/")
     devices.set_player_for_device("d", "Den")
     store.save({"playerId": "Den", "streamUrl": "http://ma/flow/0.mp3", "title": "Kicsi, gyere velem",
                 "artist": "Kaláka", "album": "Az én szívem"})
     show = echo("d", request.param)
     show.page = lambda: getattr(echos.get("d").page, "page_id", None)
     show.refresh = (lambda: show.user_event("MetadataRefresh", 1, 5000, show.page())) if request.param == "apl" \
-        else (lambda: page_client.post(f"/bell/html/{show.page()}/state", json={"seen": 9, "at": 5000,
+        else (lambda: page_client.post(f"/page/html/{show.page()}/state", json={"seen": 9, "at": 5000,
                                                                                   "playing": True}))
     if request.param == "apl":
         show.intent("PlayAudio")
@@ -127,7 +127,7 @@ def _shown(response, before):
         if directive["type"] == "Alexa.Presentation.HTML.Start":
             return directive["request"]["uri"].rsplit("/", 1)[-1]
         if directive["type"] == "Alexa.Presentation.APL.RenderDocument":
-            return directive["document"]["mainTemplate"]["items"][0]["bellPage"]
+            return directive["document"]["mainTemplate"]["items"][0]["pageId"]
     return before
 
 
@@ -161,8 +161,8 @@ def test_the_echos_buttons_leave_the_page_on_screen_working(show, asked, page_cl
     monkeypatch.setattr(ma_client, "CONNECT_WAIT_S", 0)
     ma_client.attach(None, None)
     ASKED[asked](show)
-    assert page_client.post(f"/bell/html/{shown}/state", json={"seen": 9, "at": 6000, "playing": True}).status_code == 204
-    assert page_client.post(f"/bell/html/{shown}/action", json={"action": "shuffle", "on": True}).status_code == 204
+    assert page_client.post(f"/page/html/{shown}/state", json={"seen": 9, "at": 6000, "playing": True}).status_code == 204
+    assert page_client.post(f"/page/html/{shown}/action", json={"action": "shuffle", "on": True}).status_code == 204
 
 
 @pytest.mark.parametrize("show", ["apl"], indirect=True)
@@ -209,7 +209,7 @@ def test_the_end_of_the_queue_stops_ma_and_mas_stop_closes_the_page(show, ma, pa
     if show.screen == "apl":
         assert show.user_event("QueueEnded").get("shouldEndSession") is not True
     else:
-        assert page_client.post(f"/bell/html/{show.page()}/action", json={"action": "queue_ended"}).status_code == 204
+        assert page_client.post(f"/page/html/{show.page()}/action", json={"action": "queue_ended"}).status_code == 204
     assert _transport(ma) == [("stop", "Den")]
     # MA's stop reaches the Echo as "stop"
     assert show.intent("AMAZON.StopIntent")["shouldEndSession"] is True
@@ -231,5 +231,5 @@ def test_a_page_whose_renew_ma_could_not_play_renews_once_ma_plays_again(clock, 
     renewed = show.html_message({"renew": shown})
     assert [d["type"] for d in renewed["directives"]] == ["Alexa.Presentation.HTML.Start"]
     new = _shown(renewed, shown)
-    assert page_client.post(f"/bell/html/{new}/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 204
-    assert page_client.post(f"/bell/html/{new}/action", json={"action": "shuffle", "on": True}).status_code == 204
+    assert page_client.post(f"/page/html/{new}/state", json={"seen": 0, "at": 0, "playing": True}).status_code == 204
+    assert page_client.post(f"/page/html/{new}/action", json={"action": "shuffle", "on": True}).status_code == 204

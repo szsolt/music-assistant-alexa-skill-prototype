@@ -24,7 +24,7 @@ def test_the_page_starts_with_the_track_its_time_and_buttons(den):
     [directive] = den.intent("PlayAudio")["directives"]
     item = directive["document"]["mainTemplate"]["items"][0]
     assert directive["type"] == "Alexa.Presentation.APL.RenderDocument" and directive["datasources"] == {}
-    assert {k: v for k, v in item.items() if k not in ("type", "id", "bellPage")} == {
+    assert {k: v for k, v in item.items() if k not in ("type", "id", "pageId")} == {
         "audioSources": "http://192.0.2.10:8097/flow/den/1.mp3",
         "primaryText": "Kicsi, gyere velem", "secondaryText": "Kaláka", "albumText": "Az én szívem",
         "coverImageSource": COVER, "backgroundImageSource": COVER, "primaryTextSize": 0,
@@ -34,7 +34,7 @@ def test_the_page_starts_with_the_track_its_time_and_buttons(den):
 
 
 def test_the_first_refresh_sets_texts_track_time_next_track_and_buttons(den):
-    page = den.intent("PlayAudio")["directives"][0]["document"]["mainTemplate"]["items"][0]["bellPage"]
+    page = den.intent("PlayAudio")["directives"][0]["document"]["mainTemplate"]["items"][0]["pageId"]
     texts, timing = den.user_event("MetadataRefresh", 1, 2000, page)["directives"]
 
     def values(directive):

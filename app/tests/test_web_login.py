@@ -39,12 +39,12 @@ def test_mas_routes_answer_401_in_plain_text(client):
     assert client.get("/ma/latest-url").mimetype == "text/plain"
 
 
-@pytest.mark.parametrize("method, page", [("GET", "/"), ("POST", "/bell/logo.png")])
+@pytest.mark.parametrize("method, page", [("GET", "/"), ("POST", "/page/logo.png")])
 def test_other_methods_on_the_open_paths_need_the_login(client, method, page):
     assert client.open(page, method=method).status_code == 401
 
 
-@pytest.mark.parametrize("page", ["/bellhop", "/media"])
+@pytest.mark.parametrize("page", ["/pages", "/media"])
 def test_paths_next_to_the_open_ones_need_the_login_and_answer_in_html(client, page):
     answer = client.get(page)
     assert answer.status_code == 401
@@ -52,13 +52,13 @@ def test_paths_next_to_the_open_ones_need_the_login_and_answer_in_html(client, p
 
 
 def test_the_echo_loads_the_player_page_and_its_logo_without_a_login(client):
-    assert client.get("/bell/logo.png").status_code == 200
-    assert client.get("/bell/html/a1b2c3").status_code != 401
+    assert client.get("/page/logo.png").status_code == 200
+    assert client.get("/page/html/a1b2c3").status_code != 401
 
 
 def test_the_player_page_sends_its_events_without_a_login(client):
-    assert client.post("/bell/html/a1b2c3/state", json={"position": 12}).status_code != 401
-    assert client.post("/bell/html/a1b2c3/action", json={"action": "pause"}).status_code != 401
+    assert client.post("/page/html/a1b2c3/state", json={"position": 12}).status_code != 401
+    assert client.post("/page/html/a1b2c3/action", json={"action": "pause"}).status_code != 401
 
 
 def test_alexa_needs_no_login_but_a_signature(client):

@@ -20,7 +20,7 @@ STREAM = "http://ma/flow/0.mp3"
 def den(ma, store, monkeypatch):
     """Echo d plays MA player Den, whose last stream the skill holds."""
     monkeypatch.setenv("ENABLE_APL", "true")
-    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/bell/html/")
+    monkeypatch.setenv("HTML_PAGE_URL", "https://skill.example/page/html/")
     devices.set_player_for_device("d", "Den")
     store.save({"playerId": "Den", "streamUrl": STREAM, "title": "Kicsi, gyere velem", "artist": "Kaláka",
                 "album": "Az én szívem"})
@@ -33,7 +33,7 @@ def _page():
 
 
 def _press(page_client, **action):
-    return page_client.post(f"/bell/html/{channel.page_of('d')}/action", json=action).status_code
+    return page_client.post(f"/page/html/{channel.page_of('d')}/action", json=action).status_code
 
 
 def _ma(ma):
@@ -67,7 +67,7 @@ def test_a_renewed_html_page_starts_where_mas_new_stream_starts(den, echo, ma, c
 def test_the_open_html_page_takes_mas_new_stream(den, echo, ma, page_client):
     echo("d", "html").launch()
     assert ma.replies[-1]["pageLive"] is True
-    response = page_client.get(f"/bell/html/{channel.page_of('d')}/events", buffered=False)
+    response = page_client.get(f"/page/html/{channel.page_of('d')}/events", buffered=False)
     chunks = iter(response.response)
     next(chunks)
     assert json.loads(next_chunk(chunks)[len(b"data: "):])["src"] == ma.pushed[-1]["streamUrl"]
@@ -138,7 +138,7 @@ def test_the_echos_play_button_resumes_ma(den, echo, ma):
 
 
 def _report(page_client, at, playing=True):
-    page_client.post(f"/bell/html/{channel.page_of('d')}/state", json={"seen": 0, "at": at, "playing": playing})
+    page_client.post(f"/page/html/{channel.page_of('d')}/state", json={"seen": 0, "at": at, "playing": playing})
 
 
 def test_alexa_pause_pauses_the_page_and_ma_as_its_button_does(den, echo, ma, page_client):
