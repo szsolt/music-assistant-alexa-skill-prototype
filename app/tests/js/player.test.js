@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { waveBars, advance, due } = require('../../skill/page/html/player.js');
+const { waveBars, nextTrack, due } = require('../../skill/page/html/player.js');
 
 test('the loudness graph has 200 bars, each the loudest point of its stretch', () => {
   const points = Array.from({ length: 400 }, (_, n) => (n % 2 ? 0.5 : 0.25) + (n >= 200 ? 0.25 : 0));
@@ -19,8 +19,7 @@ const playing = () => ({
 
 test('at the end of the track the next one takes its place in the same stream', () => {
   const s = playing();
-  assert.strictEqual(advance(s, 240000), true);
-  assert.deepStrictEqual(s, Object.assign(playing(), {
+  assert.deepStrictEqual(Object.assign(s, nextTrack(s, 240000)), Object.assign(playing(), {
     title: 'Altató', titleSize: 0, trackOffset: 240000, trackDuration: 150000, item: '42',
     cover: 'https://ma.example/next.jpg', background: 'https://ma.example/next.jpg', nextDuration: -1, nextItem: '',
   }));
@@ -28,14 +27,12 @@ test('at the end of the track the next one takes its place in the same stream', 
 
 test('before the end of the track nothing changes', () => {
   const s = playing();
-  assert.strictEqual(advance(s, 239999), false);
-  assert.deepStrictEqual(s, playing());
+  assert.strictEqual(nextTrack(s, 239999), null);
 });
 
 test('the track stays until the next one is known', () => {
   const s = Object.assign(playing(), { nextDuration: -1 });
-  assert.strictEqual(advance(s, 300000), false);
-  assert.strictEqual(s.title, 'Kicsi, gyere velem');
+  assert.strictEqual(nextTrack(s, 300000), null);
 });
 
 test("MA's next track shows once the stream reaches its start", () => {

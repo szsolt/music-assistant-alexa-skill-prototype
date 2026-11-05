@@ -53,15 +53,15 @@ function waveBars(p) {
   return Array.from({ length: 200 }, (_, n) => Math.max(0, ...p.slice(Math.floor(n * size), Math.floor((n + 1) * size))));
 }
 // The next track starts in the same stream: once the stream at `at` ms is past the track's end, it takes over.
-function advance(s, at) {
-  if (!(s.nextDuration >= 0 && s.trackDuration > 0 && at - s.trackOffset >= s.trackDuration)) return false;
-  Object.assign(s, {
+function nextTrack(s, at) {
+  if (!(s.nextDuration >= 0 && s.trackDuration > 0 && at - s.trackOffset >= s.trackDuration)) return null;
+  const track = {
     trackOffset: s.trackOffset + s.trackDuration, trackDuration: s.nextDuration, item: s.nextItem,
     title: s.nextTitle, titleSize: s.nextTitleSize, artist: s.nextArtist,
     album: s.nextAlbum, quality: s.nextQuality, nextDuration: -1, nextItem: '',
-  });
-  if (s.nextImage) s.cover = s.background = s.nextImage;
-  return true;
+  };
+  if (s.nextImage) track.cover = track.background = s.nextImage;
+  return track;
 }
 // MA's track (from the skill) shows once the stream at `at` ms reaches its start; new details of the shown one at once.
 function due(s, track, at) {
@@ -71,6 +71,10 @@ let ahead = null;   // MA's track, held until the stream reaches it
 function take(track) {
   if (!due(state, track, position())) { ahead = track; return; }
   ahead = null;
+  show(track);
+}
+// Any track the page plays: MA's, or the next one in its stream.
+function show(track) {
   const item = state.item;
   Object.assign(state, track);
   if (track.item !== item) { askWave(track.item); askQueue(); }
@@ -105,11 +109,8 @@ function startPlayer() {
   audio.addEventListener('timeupdate', () => {
     if (ahead && due(state, ahead, position())) take(ahead);
     // The next track shows without asking the skill.
-    const item = state.nextItem;
-    if (advance(state, position())) {
-      askWave(item);
-      askQueue();
-    }
+    const next = nextTrack(state, position());
+    if (next) show(next);
     // MA's queue ends here: stop, or the stream plays on into old music.
     if (state.queueEnd > 0 && position() >= state.queueEnd - 1000) {
       state.queueEnd = 0; queueEnded = true; audio.pause();
@@ -123,4 +124,4 @@ function startPlayer() {
   });
 }
 
-if (typeof module === 'object') module.exports = { waveBars, advance, due };   // for the Node tests
+if (typeof module === 'object') module.exports = { waveBars, nextTrack, due };   // for the Node tests
