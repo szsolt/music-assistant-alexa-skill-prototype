@@ -45,3 +45,11 @@ def test_a_stream_the_open_page_takes_is_not_noted(client):
     client.post("/ma/push-url", json={"streamUrl": "http://ma/flow/1", "playerId": "p",
                                    "canSkipSpeech": True})
     assert echo.find("d") is None or echo.find("d").watch is None
+
+
+def test_intents_give_ma_the_stop_utterance(client, monkeypatch):
+    monkeypatch.setenv("LOCALE", "en-AU")
+    body = client.get("/alexa/intents").get_json()
+    stop = next(i for i in body["intents"] if i["intent"] == "AMAZON.StopIntent")
+    assert stop["utterances"][0] == "stop"
+    assert body["invocationName"]

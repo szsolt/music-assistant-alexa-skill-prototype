@@ -17,7 +17,7 @@ from skill.page.html.routes import page_bp
 
 from . import auth
 from .devices import devices_bp
-from .ma_routes import ma_bp
+from .ma_routes import alexa_bp, ma_bp
 from .setup import setup_bp
 from .simulator import simulator_bp
 from .status import status_bp
@@ -43,6 +43,7 @@ def create_app():
     app.teardown_request(lambda error: ma_client.end_request())
 
     app.register_blueprint(ma_bp, url_prefix='/ma')
+    app.register_blueprint(alexa_bp, url_prefix='/alexa')
     for blueprint in (setup_bp, status_bp, simulator_bp, devices_bp, page_bp):
         app.register_blueprint(blueprint)
 

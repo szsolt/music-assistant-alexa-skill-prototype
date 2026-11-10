@@ -1,8 +1,11 @@
 """MA's requests to the skill, under /ma: its new streams and its pause and resume."""
 
 from flask import Blueprint, jsonify, request
+import json
+import os
 import time
 import logging
+from pathlib import Path
 from skill import actions, clock, devices, handoff, store, view, watch
 from skill.ma import player
 from skill.ma.errors import or_none
@@ -11,6 +14,7 @@ from skill.page.html import channel
 logger = logging.getLogger(__name__)
 
 ma_bp = Blueprint('ma', __name__)
+alexa_bp = Blueprint('alexa', __name__)   # MA's alexa provider reads the utterances it speaks from /alexa/intents
 
 
 def _fall_back_to_speech(player_id):
@@ -120,3 +124,17 @@ def latest_url():
     if not latest:
         return jsonify({'error': 'No URL available'}), 404
     return jsonify(latest)
+
+
+@alexa_bp.route('/intents', methods=['GET'])
+def intents():
+    """The built-in model's intents and utterances for LOCALE: MA speaks them for stop, pause and resume."""
+    locale = os.environ.get('LOCALE', 'en-US')
+    path = Path(__file__).parent.parent / 'models' / 'built-in' / f'{locale}.json'
+    try:
+        model = json.loads(path.read_text(encoding='utf-8'))['interactionModel']['languageModel']
+    except FileNotFoundError:
+        return jsonify({'error': f'No intents for locale {locale}', 'intents': []}), 404
+    return jsonify({'locale': locale, 'invocationName': model.get('invocationName'),
+                    'intents': [{'intent': i['intent'], 'utterances': i.get('utterances', [])}
+                                for i in model.get('intents', []) if i.get('intent')]})
