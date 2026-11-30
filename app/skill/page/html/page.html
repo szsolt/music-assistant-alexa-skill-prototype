@@ -98,7 +98,7 @@ connectAlexa();
 audio.src = state.stream;
 if (state.autoplay) play();
 report();   // at once: MA's new stream may already wait for this page
-askWave();
+askWave(state.item);   // the page's own track: in a renew swap MA may not name one yet
 try { if (localStorage.getItem('lyrics')) setLyrics(true); if (localStorage.getItem('viz')) setViz(true); } catch (e) {}
 render();
 </script></body></html>
