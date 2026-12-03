@@ -48,10 +48,16 @@ def run(page_id, action):
         return False
     kind = action.get("action") if isinstance(action, dict) else None
     if kind == "viz":
+        echos.show(found.device_id, "viz", bool(action.get("on")))
         visualizer.show(found, bool(action.get("on")))
+        return True
+    if kind == "show_lyrics":
+        echos.show(found.device_id, "lyrics", bool(action.get("on")))
         return True
     if kind == "viz_slow":
         visualizer.slow(found, action.get("presets"))
+        slow = echos.get(found.device_id).shows.get("vizSlow", [])
+        echos.show(found.device_id, "vizSlow", list(dict.fromkeys(slow + action["presets"]))[-200:])
         return True
     if kind in _COMMANDS:
         _command(found, kind, _parse(kind, action))

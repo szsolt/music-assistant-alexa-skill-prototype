@@ -3,7 +3,7 @@
 
 A new page for an Echo replaces its old one. The open pages are kept in
 open_pages.json in the data directory, so a restart of the skill keeps
-them open. The pairing stays in the device mapping file.
+them open. Its page choices (lyrics, visualiser) are kept in page_choices.json. The pairing stays in the device mapping file.
 
 Each part of the skill keeps what it needs about a page on the page itself.
 The registry never calls MA and has no timers.
@@ -62,6 +62,7 @@ class Echo:
         self.positions = None   # where it paused (actions.py)
         self.sent = {}          # pause or stop sent to MA -> until when MA's echo of it is dropped (actions.py)
         self.watch = None       # the checks of its pages (watch.py)
+        self.shows = {}         # html: its page choices for its next pages, kept in page_choices.json (see show)
 
     @property
     def player_id(self):
@@ -165,34 +166,54 @@ def close_page(device_id, page_id):
         _save()
 
 
+def show(device_id, key, value):
+    """Keep one of device_id's page choices for its next pages: the Echo empties a new page's localStorage."""
+    with _lock:
+        _get(device_id).shows[key] = value
+        _write("page_choices.json", {e.device_id: e.shows for e in _echos.values() if e.shows})
+
+
 def _save():
     """Keep the open pages for the next start. Hold _lock."""
-    path = config.data_path("open_pages.json")
-    kept = {echo.device_id: {"page": echo.page.page_id, "kind": echo.page.kind} for echo in _pages.values()}
+    _write("open_pages.json",
+           {echo.device_id: {"page": echo.page.page_id, "kind": echo.page.kind} for echo in _pages.values()})
+
+
+def _write(name, kept):
+    path = config.data_path(name)
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path + ".tmp", "w", encoding="utf-8") as f:
             json.dump(kept, f, indent=2, sort_keys=True)
         os.replace(path + ".tmp", path)
     except Exception:
-        logger.exception("Failed to keep the open pages in %s", path)
+        logger.exception("Failed to keep %s", path)
 
 
-def load():
-    """Forget every record, then bring back the open pages kept by the last start."""
-    path = config.data_path("open_pages.json")
+def _read(name):
+    """What _write kept in name, or {}."""
+    path = config.data_path(name)
     try:
         with open(path, encoding="utf-8") as f:
             kept = json.load(f)
     except FileNotFoundError:
-        kept = {}
+        return {}
     except Exception:
-        logger.exception("Failed to read the open pages from %s", path)
-        kept = {}
+        logger.exception("Failed to read %s", path)
+        return {}
+    return kept if isinstance(kept, dict) else {}
+
+
+def load():
+    """Forget every record, then bring back the open pages and page choices kept by the last start."""
+    kept, choices = _read("open_pages.json"), _read("page_choices.json")
     with _lock:
         _echos.clear()
         _pages.clear()
-        for device_id, page in (kept.items() if isinstance(kept, dict) else ()):
+        for device_id, shows in choices.items():
+            if isinstance(shows, dict):
+                _get(device_id).shows = shows
+        for device_id, page in kept.items():
             if isinstance(page, dict) and page.get("kind") in KINDS and isinstance(page.get("page"), str):
                 echo = _get(device_id)
                 echo.page = Page(device_id, page["kind"], page["page"])

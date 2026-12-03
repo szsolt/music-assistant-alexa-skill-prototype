@@ -99,6 +99,12 @@ audio.src = state.stream;
 if (state.autoplay) play();
 report();   // at once: MA's new stream may already wait for this page
 askWave(state.item);   // the page's own track: in a renew swap MA may not name one yet
-try { if (localStorage.getItem('lyrics')) setLyrics(true); if (localStorage.getItem('viz')) setViz(true); } catch (e) {}
+if (state.shows && state.shows.vizSlow) viz.slow = state.shows.vizSlow;
+// The skill's copy of the choices first: the Echo may empty localStorage for a new page.
+['lyrics', 'viz'].forEach(k => {
+  let on = state.shows && state.shows[k];
+  if (on === undefined) try { on = !!localStorage.getItem(k); } catch (e) {}
+  if (on) (k === 'lyrics' ? setLyrics : setViz)(true);
+});
 render();
 </script></body></html>

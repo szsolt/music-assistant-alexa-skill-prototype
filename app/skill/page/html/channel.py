@@ -101,7 +101,7 @@ def start_state(page_id):
             return None
         found.stream = payload["streamUrl"]
         found.start = render.start(found.stream, view.of_stream(payload), autoplay=False)
-    return found.start
+    return {**found.start, "shows": dict(echos.get(found.device_id).shows)}
 
 
 def _push(found, update):

@@ -1,9 +1,10 @@
 // Lyrics from MA in place of the title panel: synced (LRC) lines follow the song, plain ones just show.
-// The choice outlives the page, which renews itself every ~28 min.
+// The choice outlives the page, which renews itself every ~28 min: the skill keeps it for the Echo.
 const lyr = { on: false, item: null, lines: [], at: -1, touchedAt: 0 };
 function setLyrics(on) {
   lyr.on = on;
   try { localStorage.setItem('lyrics', on ? '1' : ''); } catch (e) {}
+  post('action', { action: 'show_lyrics', on });
   if (on) askLyrics(); else { $('right').classList.remove('ly'); $('lyNote').textContent = ''; }
 }
 function askLyrics() {
@@ -30,9 +31,10 @@ function showLyrics(l) {
     const d = document.createElement('div'); d.className = 'ly'; d.textContent = x.text || ' ';
     body.appendChild(d);
   });
-  body.scrollTop = 0;
   Object.assign(lyr, { lines: plain ? [] : lines, at: -1 });
   $('lyNote').textContent = ''; $('right').classList.add('ly');
+  // Only once shown: the hidden panel ignores it and comes back where the last song's lyrics ended.
+  body.scrollTo({ top: 0, behavior: 'instant' });
 }
 function lyricsTick() {
   if (!lyr.on || !lyr.lines.length) return;

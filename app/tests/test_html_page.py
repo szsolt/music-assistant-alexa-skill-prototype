@@ -316,3 +316,13 @@ def test_page_gets_mas_visualiser_frames(monkeypatch, page_client):
     assert base64.b64decode(wave) == samples
     assert _act(page_client, page, {"action": "viz", "on": False}) == 204
 
+
+
+def test_the_next_page_keeps_the_page_choices_across_a_restart(monkeypatch, page_client, store):
+    page, _, _ = _playlist(monkeypatch, page_client)
+    assert _act(page_client, page, {"action": "show_lyrics", "on": True}) == 204
+    assert _act(page_client, page, {"action": "viz_slow", "presets": ["Geiss - Slow"]}) == 204
+    echos.load()    # as a restart of the skill
+    store.save({"streamUrl": "https://ma.example/flow.mp3", "title": "Kicsi, gyere velem"})
+    channel.start(ResponseFactory(), "d", start_paused=True)
+    assert channel.start_state(channel.page_of("d"))["shows"] == {"lyrics": True, "vizSlow": ["Geiss - Slow"]}
